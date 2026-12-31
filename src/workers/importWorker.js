@@ -122,7 +122,7 @@ const importData = async () => {
             },
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
           }
         );
@@ -147,7 +147,7 @@ const importData = async () => {
             },
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
           }
         );
@@ -181,7 +181,7 @@ const importData = async () => {
             },
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
           }
         );
@@ -205,7 +205,7 @@ const importData = async () => {
             },
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
           }
         );
@@ -229,7 +229,7 @@ const importData = async () => {
             },
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
           }
         );

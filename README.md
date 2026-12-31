@@ -22,9 +22,9 @@ The application imports policy data from CSV/XLSX files, stores different entiti
 
 ### Task 2 - System Monitoring & Scheduler
 
-- Monitor Node.js server CPU utilization
+- Monitor Node.js server CPU utilization as a percentage of total logical CPU capacity
 - Detect CPU usage above 70%
-- Restart the server when the CPU remains above the configured threshold
+- Restart the server after CPU usage remains above the configured threshold for three checks
 - Schedule messages using day and time
 - Store scheduled messages in MongoDB
 - Background scheduler checks pending messages
