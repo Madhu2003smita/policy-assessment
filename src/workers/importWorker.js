@@ -24,13 +24,21 @@ const clean = (value) => {
 };
 
 const toDate = (value) => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+    const date = new Date(excelEpoch.getTime() + value * 86400000);
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
   const cleaned = clean(value);
 
   if (!cleaned) {
     return null;
   }
 
-  const date = new Date(cleaned);
+  let date;
+
+  date = new Date(cleaned);
 
   return Number.isNaN(date.getTime()) ? null : date;
 };
@@ -49,6 +57,10 @@ const toNumber = (value) => {
 
 const importData = async () => {
   try {
+    if (!workerData.mongoUri) {
+      throw new Error("MONGO_URI is required");
+    }
+
     await connectDB();
 
     console.log("Worker: MongoDB connected");
@@ -66,6 +78,29 @@ const importData = async () => {
 
     console.log(`Worker: ${rows.length} rows found`);
 
+    const getValue = (row, aliases) => {
+      const normalizedRow = {};
+
+      for (const [key, value] of Object.entries(row)) {
+        const normalizedKey = key
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+        normalizedRow[normalizedKey] = value;
+      }
+
+      for (const alias of aliases) {
+        const normalizedAlias = alias
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "");
+
+        if (normalizedRow[normalizedAlias] !== undefined) {
+          return normalizedRow[normalizedAlias];
+        }
+      }
+
+      return null;
+    };
+
     let importedPolicies = 0;
 
     for (const row of rows) {
@@ -74,18 +109,20 @@ const importData = async () => {
        */
       let agent = null;
 
-      if (clean(row.agent)) {
+      const agentName = getValue(row, ["agent", "agentName", "agent_name"]);
+
+      if (clean(agentName)) {
         agent = await Agent.findOneAndUpdate(
           {
-            agentName: clean(row.agent),
+            agentName: clean(agentName),
           },
           {
             $setOnInsert: {
-              agentName: clean(row.agent),
+              agentName: clean(agentName),
             },
           },
           {
-             returnDocument: "after",
+            new: true,
             upsert: true,
           }
         );
@@ -96,19 +133,21 @@ const importData = async () => {
        */
       let account = null;
 
-      if (clean(row.account_name)) {
+      const accountName = getValue(row, ["account_name", "accountName", "account"]);
+
+      if (clean(accountName)) {
         account = await UserAccount.findOneAndUpdate(
           {
-            accountName: clean(row.account_name),
+            accountName: clean(accountName),
           },
           {
             $set: {
-              accountName: clean(row.account_name),
-              accountType: clean(row.account_type),
+              accountName: clean(accountName),
+              accountType: getValue(row, ["account_type", "accountType"]),
             },
           },
           {
-             returnDocument: "after",
+            new: true,
             upsert: true,
           }
         );
@@ -119,28 +158,30 @@ const importData = async () => {
        */
       let user = null;
 
-      if (clean(row.email)) {
+      const email = getValue(row, ["email", "e_mail", "emailAddress"]);
+
+      if (clean(email)) {
         user = await User.findOneAndUpdate(
           {
-            email: clean(row.email).toLowerCase(),
+            email: clean(email).toLowerCase(),
           },
           {
             $set: {
-              firstName: clean(row.firstname),
-              dob: toDate(row.dob),
-              address: clean(row.address),
-              phoneNumber: clean(row.phone),
-              state: clean(row.state),
-              zipCode: clean(row.zip),
-              email: clean(row.email).toLowerCase(),
-              gender: clean(row.gender),
-              userType: clean(row.userType),
+              firstName: getValue(row, ["firstname", "firstName", "first_name"]) || "Unknown",
+              dob: toDate(getValue(row, ["dob", "dateOfBirth", "date_of_birth"])),
+              address: clean(getValue(row, ["address"])),
+              phoneNumber: clean(getValue(row, ["phone", "phoneNumber", "phone_number"])),
+              state: clean(getValue(row, ["state"])),
+              zipCode: clean(getValue(row, ["zip", "zipCode", "zip_code", "postcode"])),
+              email: clean(email).toLowerCase(),
+              gender: clean(getValue(row, ["gender"])),
+              userType: clean(getValue(row, ["userType", "user_type"])),
               accountId: account?._id || null,
               agentId: agent?._id || null,
             },
           },
           {
-             returnDocument: "after",
+            new: true,
             upsert: true,
           }
         );
@@ -151,18 +192,20 @@ const importData = async () => {
        */
       let lob = null;
 
-      if (clean(row.category_name)) {
+      const categoryName = getValue(row, ["category_name", "categoryName", "lob", "policy_category"]);
+
+      if (clean(categoryName)) {
         lob = await Lob.findOneAndUpdate(
           {
-            categoryName: clean(row.category_name),
+            categoryName: clean(categoryName),
           },
           {
             $setOnInsert: {
-              categoryName: clean(row.category_name),
+              categoryName: clean(categoryName),
             },
           },
           {
-             returnDocument: "after",
+            new: true,
             upsert: true,
           }
         );
@@ -173,18 +216,20 @@ const importData = async () => {
        */
       let carrier = null;
 
-      if (clean(row.company_name)) {
+      const companyName = getValue(row, ["company_name", "companyName", "carrier"]);
+
+      if (clean(companyName)) {
         carrier = await Carrier.findOneAndUpdate(
           {
-            companyName: clean(row.company_name),
+            companyName: clean(companyName),
           },
           {
             $setOnInsert: {
-              companyName: clean(row.company_name),
+              companyName: clean(companyName),
             },
           },
           {
-             returnDocument: "after",
+            new: true,
             upsert: true,
           }
         );
@@ -193,18 +238,20 @@ const importData = async () => {
       /*
        * 6. Policy
        */
-      if (clean(row.policy_number) && user) {
+      const policyNumber = getValue(row, ["policy_number", "policyNumber", "policy"]);
+
+      if (clean(policyNumber) && user) {
         await Policy.findOneAndUpdate(
           {
-            policyNumber: clean(row.policy_number),
+            policyNumber: clean(policyNumber),
           },
           {
             $set: {
-              policyNumber: clean(row.policy_number),
+              policyNumber: clean(policyNumber),
 
-              policyStartDate: toDate(row.policy_start_date),
+              policyStartDate: toDate(getValue(row, ["policy_start_date", "policyStartDate", "policyStart"])),
 
-              policyEndDate: toDate(row.policy_end_date),
+              policyEndDate: toDate(getValue(row, ["policy_end_date", "policyEndDate", "policyEnd"])),
 
               policyCategoryId: lob?._id || null,
 
@@ -214,19 +261,19 @@ const importData = async () => {
 
               agentId: agent?._id || null,
 
-              premiumAmount: toNumber(row.premium_amount),
+              premiumAmount: toNumber(getValue(row, ["premium_amount", "premiumAmount"])),
 
               premiumAmountWritten: toNumber(
-                row.premium_amount_written
+                getValue(row, ["premium_amount_written", "premiumAmountWritten"])
               ),
 
-              policyType: clean(row.policy_type),
+              policyType: clean(getValue(row, ["policy_type", "policyType"])),
 
-              policyMode: toNumber(row.policy_mode),
+              policyMode: toNumber(getValue(row, ["policy_mode", "policyMode"])),
 
-              producer: clean(row.producer),
+              producer: clean(getValue(row, ["producer"])),
 
-              csr: clean(row.csr),
+              csr: clean(getValue(row, ["csr"])),
             },
           },
           {

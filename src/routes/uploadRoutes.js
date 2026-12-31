@@ -1,14 +1,18 @@
 const express = require("express");
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
 
 const { startImportWorker } = require("../services/importService");
 
 const router = express.Router();
+const uploadDirectory = path.resolve(__dirname, "../../uploads");
+
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, "uploads/");
+    cb(null, uploadDirectory);
   },
 
   filename: (req, file, cb) => {
@@ -20,6 +24,9 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+  },
 
   fileFilter: (req, file, cb) => {
     const allowedExtensions = [".csv", ".xlsx", ".xls"];
@@ -50,6 +57,7 @@ router.post("/", upload.single("file"), async (req, res) => {
     console.log("File uploaded:", req.file.path);
 
     const result = await startImportWorker(req.file.path);
+    fs.unlink(req.file.path, () => {});
 
     return res.status(201).json({
       success: true,
@@ -60,6 +68,9 @@ router.post("/", upload.single("file"), async (req, res) => {
     });
   } catch (error) {
     console.error("Import error:", error);
+    if (req.file?.path) {
+      fs.unlink(req.file.path, () => {});
+    }
 
     return res.status(500).json({
       success: false,

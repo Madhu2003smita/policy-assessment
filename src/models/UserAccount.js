@@ -18,6 +18,6 @@ const userAccountSchema = new mongoose.Schema(
   }
 );
 
-userAccountSchema.index({ accountName: 1 });
+userAccountSchema.index({ accountName: 1 }, { unique: true });
 
 module.exports = mongoose.model("UserAccount", userAccountSchema);

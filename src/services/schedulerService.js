@@ -19,9 +19,10 @@ const startScheduler = () => {
           `[Scheduler] Processing message: ${message.message}`
         );
 
-        message.status = "completed";
-
-        await message.save();
+        await ScheduledMessage.updateOne(
+          { _id: message._id, status: "scheduled" },
+          { $set: { status: "completed" } }
+        );
 
         console.log(
           `[Scheduler] Message completed: ${message._id}`

@@ -13,6 +13,6 @@ const lobSchema = new mongoose.Schema(
   }
 );
 
-lobSchema.index({ categoryName: 1 });
+lobSchema.index({ categoryName: 1 }, { unique: true });
 
 module.exports = mongoose.model("Lob", lobSchema);

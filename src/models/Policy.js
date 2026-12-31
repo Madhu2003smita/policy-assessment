@@ -49,7 +49,7 @@ const policySchema = new mongoose.Schema(
   }
 );
 
-policySchema.index({ policyNumber: 1 });
+policySchema.index({ policyNumber: 1 }, { unique: true });
 policySchema.index({ userId: 1 });
 
 module.exports = mongoose.model("Policy", policySchema);

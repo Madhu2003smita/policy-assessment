@@ -13,6 +13,6 @@ const carrierSchema = new mongoose.Schema(
   }
 );
 
-carrierSchema.index({ companyName: 1 });
+carrierSchema.index({ companyName: 1 }, { unique: true });
 
 module.exports = mongoose.model("Carrier", carrierSchema);

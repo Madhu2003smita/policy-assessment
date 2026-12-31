@@ -2,9 +2,6 @@ const pidusage = require("pidusage");
 
 const CPU_THRESHOLD = 70;
 const CHECK_INTERVAL = 5000;
-const MAX_HIGH_CPU_CHECKS = 3;
-
-let highCpuCount = 0;
 
 const startCpuMonitor = () => {
   console.log("CPU monitor started");
@@ -20,25 +17,11 @@ const startCpuMonitor = () => {
       );
 
       if (cpuUsage >= CPU_THRESHOLD) {
-        highCpuCount++;
-
         console.log(
-          `[CPU Monitor] High CPU detected: ${highCpuCount}/${MAX_HIGH_CPU_CHECKS}`
+          `[CPU Monitor] CPU usage exceeded ${CPU_THRESHOLD}%. Restarting server...`
         );
-
-        if (highCpuCount >= MAX_HIGH_CPU_CHECKS) {
-          console.log(
-            `[CPU Monitor] CPU usage exceeded ${CPU_THRESHOLD}% for multiple checks`
-          );
-
-          console.log("[CPU Monitor] Restarting server...");
-
-          await pidusage.clear();
-
-          process.exit(1);
-        }
-      } else {
-        highCpuCount = 0;
+        await pidusage.clear();
+        process.exit(1);
       }
     } catch (error) {
       console.error(

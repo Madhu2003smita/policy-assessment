@@ -13,4 +13,6 @@ const agentSchema = new mongoose.Schema(
   }
 );
 
+agentSchema.index({ agentName: 1 }, { unique: true });
+
 module.exports = mongoose.model("Agent", agentSchema);

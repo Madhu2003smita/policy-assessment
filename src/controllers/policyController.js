@@ -6,7 +6,7 @@ const Agent = require("../models/Agent");
 
 const searchPolicyByUsername = async (req, res) => {
   try {
-    const { username } = req.query;
+    const username = req.params?.username || req.query.username;
 
     if (!username) {
       return res.status(400).json({

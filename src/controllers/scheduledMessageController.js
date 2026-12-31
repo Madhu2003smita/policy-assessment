@@ -11,12 +11,37 @@ const createScheduledMessage = async (req, res) => {
       });
     }
 
-   const scheduledAt = new Date(`${day}T${time}:00+05:30`);
+    const timeWithSeconds = /^\d{2}:\d{2}:\d{2}$/.test(time)
+      ? time
+      : /^\d{2}:\d{2}$/.test(time)
+        ? `${time}:00`
+        : null;
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !timeWithSeconds) {
+      return res.status(400).json({
+        success: false,
+        message: "day must use YYYY-MM-DD and time must use HH:mm or HH:mm:ss",
+      });
+    }
+
+    const scheduledAt = new Date(`${day}T${timeWithSeconds}`);
 
     if (Number.isNaN(scheduledAt.getTime())) {
       return res.status(400).json({
         success: false,
         message: "Invalid day or time format",
+      });
+    }
+
+    const [year, month, date] = day.split("-").map(Number);
+    if (
+      scheduledAt.getFullYear() !== year ||
+      scheduledAt.getMonth() + 1 !== month ||
+      scheduledAt.getDate() !== date
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid calendar day",
       });
     }
 

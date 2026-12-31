@@ -42,6 +42,23 @@ The application imports policy data from CSV/XLSX files, stores different entiti
 - PM2
 - pidusage
 
+## Setup
+
+1. Install dependencies: `npm install`
+2. Create `.env` with `MONGO_URI=mongodb://127.0.0.1:27017/policy_assessment` and optional `PORT=5000`
+3. Start normally with `npm start`, or under an auto-restart supervisor with `npm run pm2`
+
+## API Examples
+
+- Upload a CSV/XLSX: `POST /api/upload` with multipart field `file`
+- Search by username: `GET /api/policies/search?username=John`
+- Search with a path username: `GET /api/policies/search/John`
+- Aggregate policies per user: `GET /api/policies/aggregate`
+- Schedule a message: `POST /api/service` with body `{ "message": "Reminder", "day": "2027-01-03", "time": "09:30" }`
+- Get a scheduled message: `GET /api/service/:id`
+
+Scheduled-time messages can use `HH:mm` or `HH:mm:ss`.
+
 ## Project Structure
 
 ```text
